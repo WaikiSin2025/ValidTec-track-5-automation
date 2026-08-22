@@ -1,0 +1,12 @@
+node_modules/
+reports/*
+!reports/.gitkeep
+.DS_Store
+npm-debug.log*
+.env
+.env.*
+!.env.example
+*.log
+reports/
+newman/
+test-results/

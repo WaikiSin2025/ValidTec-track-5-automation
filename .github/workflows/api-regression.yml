@@ -1,0 +1,38 @@
+name: Track 5 API Regression
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '20'
+      - name: Install dependencies
+        run: npm install
+      - name: Start demo API
+        run: |
+          npm run server > server.log 2>&1 &
+          echo $! > server.pid
+      - name: Wait for health endpoint
+        run: |
+          for i in {1..20}; do
+            if curl --fail --silent http://127.0.0.1:3000/health; then exit 0; fi
+            sleep 1
+          done
+          cat server.log
+          exit 1
+      - name: Native smoke test
+        run: npm run smoke
+      - name: Newman regression suite
+        run: npm run newman
+      - name: Upload JUnit result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: newman-junit
+          path: reports/newman.xml

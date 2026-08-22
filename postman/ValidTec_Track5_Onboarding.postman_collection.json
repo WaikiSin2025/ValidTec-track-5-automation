@@ -1,0 +1,249 @@
+{
+  "info": {
+    "name": "ValidTec Track 5 - Enterprise Onboarding Regression",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3000"
+    },
+    {
+      "key": "orgId",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "licenseId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('service is healthy', function () { pm.response.to.have.status(200); });",
+              "pm.test('health body is ok', function () { pm.expect(pm.response.json().status).to.eql('ok'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Create Organization",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"ValidTec Demo Org\"}"
+        },
+        "url": "{{baseUrl}}/api/orgs"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('organization created', function () { pm.response.to.have.status(201); });",
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('orgId', body.id);",
+              "pm.expect(body.name).to.eql('ValidTec Demo Org');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Invite User",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Actor-Role",
+            "value": "admin"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"orgId\":\"{{orgId}}\",\"email\":\"qa.demo@example.test\",\"role\":\"Analyst\"}"
+        },
+        "url": "{{baseUrl}}/api/users"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('user invited', function () { pm.response.to.have.status(201); });",
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('userId', body.id);",
+              "pm.expect(body.role).to.eql('Analyst');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Duplicate Invitation Rejected",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Actor-Role",
+            "value": "admin"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"orgId\":\"{{orgId}}\",\"email\":\"qa.demo@example.test\",\"role\":\"Analyst\"}"
+        },
+        "url": "{{baseUrl}}/api/users"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('duplicate invite rejected', function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Unauthorized Invitation Rejected",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Actor-Role",
+            "value": "viewer"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"orgId\":\"{{orgId}}\",\"email\":\"unauthorized@example.test\",\"role\":\"Analyst\"}"
+        },
+        "url": "{{baseUrl}}/api/users"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('viewer cannot invite', function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Assign License",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"userId\":\"{{userId}}\",\"product\":\"ValidTec Desktop\"}"
+        },
+        "url": "{{baseUrl}}/api/licenses"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('license assigned', function () { pm.response.to.have.status(201); });",
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('licenseId', body.id);",
+              "pm.expect(body.status).to.eql('active');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Verify Onboarding State",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/onboarding/{{userId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('onboarding state available', function () { pm.response.to.have.status(200); });",
+              "const body = pm.response.json();",
+              "pm.expect(body.userInvited).to.eql(true);",
+              "pm.expect(body.licenseActive).to.eql(true);",
+              "pm.expect(body.ready).to.eql(true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Cleanup",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"orgId\":\"{{orgId}}\"}"
+        },
+        "url": "{{baseUrl}}/api/cleanup"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('cleanup succeeds', function () { pm.response.to.have.status(200); });",
+              "pm.expect(pm.response.json().removed).to.be.above(0);"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

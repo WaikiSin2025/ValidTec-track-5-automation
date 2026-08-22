@@ -1,0 +1,15 @@
+{
+  "name": "validtec-track-5-automation",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ValidTec Track 5 API regression automation portfolio project",
+  "scripts": {
+    "server": "node src/server.js",
+    "smoke": "node scripts/smoke-test.js",
+    "newman": "newman run postman/ValidTec_Track5_Onboarding.postman_collection.json --reporters cli,junit --reporter-junit-export reports/newman.xml",
+    "test": "npm run smoke"
+  },
+  "devDependencies": {
+    "newman": "6.2.2"
+  }
+}
